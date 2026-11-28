@@ -80,6 +80,8 @@ summary::marker { color: var(--muted); }
 .case-control { min-width: 0; text-align: right; }
 .case-control select { max-width: 100%; margin-top: .15rem; font-size: .83rem; }
 .viewer { padding: .45rem; }
+[data-field="carryForward"] { white-space: pre-line; }
+#image-label { margin: .35rem .12rem 0; font-weight: 650; }
 .viewer-tools, .viewer-caption { display: flex; align-items: center; gap: .35rem; padding: 0 .12rem; }
 .viewer-tools .seg, .viewer-caption p { flex: 1; }
 #surface-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem .65rem; margin: .48rem .12rem 0; }

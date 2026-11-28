@@ -185,7 +185,7 @@ function scores(run) {
   field('title', run.title);
   field('cohort', `${run.cohort} · ${run.views}/${run.available ?? run.views} views`);
   field('datasetNote', run.datasetNote);
-  field('carryForward', run.carryForward || 'Decision for this comparison is pending.');
+  field('carryForward', run.carryForward || 'Round status pending.');
   const [baseline, candidate] = run.methods;
   const delta = candidate.scores.geometry_strict.f1_percent - baseline.scores.geometry_strict.f1_percent;
   field('placementDelta', `${points(delta)} strict`);
@@ -714,6 +714,7 @@ function review(run) {
     if (image.getAttribute('src') !== background.url) image.src = background.url;
     image.alt = selection ? `${active().title} · ${selection.surface.id} · ${selection.layer.label}` :
       `${active().title} · ${background.label}`;
+    find('image-label').textContent = image.alt;
     if (!selection) {
       const c = active().maskCoverage;
       find('image-caption').textContent = background.caption + (mode === 'surface-compare' && c ?
