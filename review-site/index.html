@@ -12,11 +12,26 @@
   <header class="top">
     <div class="wrap top-inner">
       <a class="brand" href="/" aria-label="Floating Review home"><span class="cube" aria-hidden="true">▧</span> Floating Review</a>
-      <nav aria-label="Run views"><a id="scores-link">Scores</a><a id="review-link">Review</a></nav>
+      <nav id="run-nav" aria-label="Run views" hidden><a id="scores-link">Scores</a><a id="review-link">Review</a></nav>
     </div>
   </header>
-  <main id="app" class="wrap" aria-busy="true"><p class="muted">Loading run…</p></main>
+  <main id="app" class="wrap" aria-busy="true"><p class="muted">Loading review…</p></main>
   <div id="status" role="status" class="toast" hidden></div>
+  <template id="home-view">
+    <div class="home">
+      <header class="intro">
+        <h1>Minecraft reconstruction review</h1>
+        <p class="muted">Inspect the evidence behind one screenshot or compare measured results across experiments.</p>
+      </header>
+      <section class="home-card panel" id="home-single" aria-labelledby="home-single-heading">
+        <h2 id="home-single-heading">Single image</h2>
+      </section>
+      <section aria-labelledby="home-experiments-heading">
+        <h2 id="home-experiments-heading">Scored experiments</h2>
+        <div class="home-grid" id="home-experiments"></div>
+      </section>
+    </div>
+  </template>
   <template id="scores-view">
     <section class="intro">
       <p class="eyebrow" data-field="scope"></p>

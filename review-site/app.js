@@ -1,6 +1,7 @@
 const app = document.querySelector('#app');
 const query = new URLSearchParams(location.search);
 const route = /^\/runs\/([a-z0-9-]+)\/(scores|review)\/?$/.exec(location.pathname);
+const runSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const defaultRun = 'floating-v1-guarded-refit';
 const runId = route?.[1] || query.get('run') || defaultRun;
 const view = route?.[2] || (query.get('view') === 'review' ? 'review' : 'scores');
@@ -280,6 +281,17 @@ function appendSurfaceLink(parent, item) {
     'layer=' + mode + '#' + encodeURIComponent(item.id);
 }
 
+function matchingSurfaceLayer(choices, preferred) {
+  if (!preferred) return 0;
+  const exact = choices.findIndex(choice => choice.label === preferred.label &&
+    choice.kind === preferred.kind && choice.occurrence === preferred.occurrence);
+  if (exact >= 0 || !preferred.path) return exact;
+  const stage = preferred.stages[0];
+  const region = preferred.part?.split('~p')[1];
+  return choices.findIndex(choice => choice.stages?.includes(stage) &&
+    choice.part?.split('~p')[1] === region && choice.occurrence === preferred.occurrence);
+}
+
 function surfaceTrace(container, surface, evidence) {
   container.replaceChildren();
   if (surface.placementChange) {
@@ -334,6 +346,7 @@ function surfaceReview(find, changed) {
   const trace = find('surface-trace');
   const cache = new Map();
   let item, data, surface, choices, layer, surfaceIndex;
+  let preferredLayer = null;
   let selectOnLoad = false;
   let requestId = 0;
 
@@ -389,20 +402,21 @@ function surfaceReview(find, changed) {
     canvas.hidden = false;
   }
 
-  function selectLayer(index) {
+  function selectLayer(index, remember = true) {
     if (!layer && data.schema === 2) {
       trace.hidden = false;
       surfaceTrace(find('trace-body'), surface, data);
     }
-    layer = choices[index];
+    layer = choices[Math.max(0, index)];
+    if (remember) preferredLayer = layer;
     picker.value = surfaceIndex;
-    layers.value = index;
+    layers.value = Math.max(0, index);
     prev.disabled = surfaceIndex === 0;
     next.disabled = surfaceIndex === data.surfaces.length - 1;
     nextLayer.disabled = choices.length < 2;
     const {count} = surface;
     const part = layer.part && surface.parts[layer.part];
-    const detail = [];
+    const detail = index < 0 ? [`${preferredLayer.label} is unavailable for this mask. Showing the surface mask.`] : [];
     if (part) {
       const fits = part.fits.map(name => name === 'complete' ? 'full' : name);
       detail.push(`${fmt(part.pixels)} region pixels · ${part.inherited} inherited cells`);
@@ -463,11 +477,12 @@ function surfaceReview(find, changed) {
 
   function selectSurface(index) {
     prepareSurface(index);
-    selectLayer(0);
+    selectLayer(matchingSurfaceLayer(choices, preferredLayer), false);
   }
 
   function close() {
     selectOnLoad = false;
+    preferredLayer = null;
     if (!layer) return false;
     prepareSurface(0);
     picker.value = '';
@@ -518,6 +533,7 @@ function surfaceReview(find, changed) {
     reset(nextItem) {
       requestId += 1;
       selectOnLoad = false;
+      preferredLayer = null;
       item = nextItem;
       data = surface = layer = null;
       controls.hidden = !item.surfaceEvidence;
@@ -923,14 +939,56 @@ function review(run) {
   fromHash();
 }
 
+function homeActions(card, title, reviewUrl, scoresUrl) {
+  const actions = el('div', '', card, 'home-actions');
+  for (const [label, url] of [['Image review', reviewUrl], ['Scores', scoresUrl]]) {
+    const anchor = el('a', label, actions);
+    anchor.href = url;
+    anchor.setAttribute('aria-label', `${label} for ${title}`);
+  }
+}
+
+async function home() {
+  const response = await fetch('/review-home.json');
+  if (!response.ok && response.status !== 404) throw new Error('This review index could not be loaded.');
+  const catalog = response.ok ? await response.json() : {single: null, experiments: []};
+  document.title = 'Minecraft reconstruction review';
+  app.replaceChildren(document.querySelector('#home-view').content.cloneNode(true));
+
+  const singleCard = app.querySelector('#home-single');
+  const {single, experiments} = catalog;
+  if (typeof single?.title === 'string' && single.title &&
+      single.review === '/single/review' && single.scores === '/single/scores') {
+    el('p', single.title, singleCard, 'muted');
+    homeActions(singleCard, single.title, single.review, single.scores);
+  } else {
+    el('p', 'From the reconstruction checkout, use the local builder with your screenshot and saved reconstruction.', singleCard, 'muted');
+    el('code', 'python -m benchmark.build_floating_single_review --help', singleCard);
+  }
+
+  const grid = app.querySelector('#home-experiments');
+  for (const experiment of experiments) {
+    const {id, title} = experiment;
+    if (typeof id !== 'string' || !runSlug.test(id) || typeof title !== 'string' || !title) continue;
+    const card = el('article', '', grid, 'home-card panel');
+    el('h3', title, card);
+    homeActions(card, title, `/runs/${id}/review`, `/runs/${id}/scores`);
+  }
+  if (!grid.childElementCount) el('p', 'No scored experiments are available in this bundle.', grid, 'muted');
+  app.setAttribute('aria-busy', 'false');
+}
+
 async function main() {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(runId)) throw new Error('Unknown run.');
+  const embedded = document.querySelector('#embedded-run');
+  const root = ['/', '/index', '/index.html'].includes(location.pathname);
+  if (root && !query.has('run') && !query.has('view') && !embedded) return home();
+  if (!runSlug.test(runId)) throw new Error('Unknown run.');
   for (const page of ['scores', 'review']) {
     const anchor = document.querySelector(`#${page}-link`);
     anchor.href = link(page);
     if (view === page) anchor.setAttribute('aria-current', 'page');
   }
-  const embedded = document.querySelector('#embedded-run');
+  document.querySelector('#run-nav').hidden = false;
   const response = embedded ?? await fetch(`/runs/${runId}/manifest.json`);
   if (!embedded && !response.ok) throw new Error('This run could not be loaded.');
   const run = embedded ? JSON.parse(embedded.textContent) : await response.json();

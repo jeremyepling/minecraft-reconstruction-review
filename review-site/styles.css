@@ -8,6 +8,8 @@
   --line: #3d4655;
   --accent: #a7ceff;
   --accent-ink: #142339;
+  --mask-tint: #428fff24;
+  --image-well: #0c0e12;
   --reference: #f0cf87;
   --negative: #f4aabd;
   --page: 880px;
@@ -141,3 +143,37 @@ textarea { border: 1px solid var(--line); border-radius: 7px; width: 100%; resiz
 
 #criterion-fields fieldset { border: 0; padding: .45rem 0; margin: .2rem 0; }
 #criterion-fields label { display: block; margin-top: .3rem; }
+
+.home { display: grid; gap: 1.15rem; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.home-card { min-width: 0; }
+.home-card > h2 { margin-bottom: .5rem; }
+.home-grid .home-card { margin: 0; }
+.home-card h3 { margin: 0; font-size: 1rem; }
+.home-card .muted { margin-bottom: .55rem; }
+.home-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .45rem; }
+.home-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .7rem;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--panel-deep); text-decoration: none; }
+.home-actions a:hover { border-color: var(--accent); }
+
+.single-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+.single-controls { display: grid; gap: .5rem; margin: .6rem 0; }
+.single-controls label { display: block; margin-bottom: .24rem; font-size: .83rem; font-weight: 650; }
+.single-controls select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.single-mask-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .35rem; }
+.single-layer-row { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: .45rem; }
+.single-view #next:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.source-image-frame { position: relative; border-radius: 6px; background: var(--image-well); overflow: hidden; }
+.source-image-frame img { display: block; width: 100%; height: auto; }
+.source-image-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.single-view .caption, .single-view .panel > p { margin-top: .45rem; }
+.single-view ul { padding-left: 1.15rem; }
+.single-view .summary { min-height: 2em; }
+.single-view .table-wrap { margin-top: .4rem; }
+
+@media (max-width: 620px) {
+  .home-grid, .single-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 365px) {
+  .single-layer-row { grid-template-columns: minmax(0, 1fr); }
+}

@@ -17,13 +17,24 @@ const manifest = existsSync(currentManifest) ? currentManifest : new URL(`review
 const data = JSON.parse(readFileSync(manifest, 'utf8'));
 const definitions = script.slice(0, script.indexOf('\nmain().catch'));
 
-for (const view of ['scores', 'review']) {
-  test(`the ${view} route selects its real HTML template`, async () => {
+for (const [view, path, embedded] of [
+  ['scores', `/runs/${run}/scores`],
+  ['review', `/runs/${run}/review`],
+  ['review', `/?run=${run}&view=review#${data.cases[0].id}`],
+  ['scores', '/', true],
+]) {
+  test(`${embedded ? 'the embedded fixture at' : 'the route'} ${path} selects the ${view} template`, async () => {
     const rendered = new Error('Route initialized and template selected');
-    const app = {replaceChildren() { throw rendered; }};
+    const app = {replaceChildren(templateId) {
+      assert.equal(templateId, `${view}-view`);
+      throw rendered;
+    }};
+    const nav = {hidden: true};
     const document = {
       querySelector(selector) {
         if (selector === '#app') return app;
+        if (selector === '#run-nav') return nav;
+        if (selector === '#embedded-run') return embedded ? {textContent: JSON.stringify(data)} : null;
         if (selector.endsWith('-link')) return {setAttribute() {}};
         const templateId = selector.slice(1);
         if (markup.includes(`<template id="${templateId}">`)) {
@@ -34,14 +45,64 @@ for (const view of ['scores', 'review']) {
     };
     const main = runInNewContext(definitions + '\nmain()', {
       document,
-      location: new URL(`https://example.test/runs/${run}/${view}`),
+      location: new URL(path, 'https://example.test'),
       URLSearchParams,
       fetch: async path => {
+        assert.ok(!embedded, 'An embedded run must not request a manifest');
         assert.equal(path, `/runs/${run}/manifest.json`);
         return {ok: true, json: async () => data};
       },
     });
     await assert.rejects(main, error => error === rendered);
+    assert.equal(nav.hidden, false);
+  });
+}
+
+const single = {title: 'Supplied castle screenshot', review: '/single/review', scores: '/single/scores'};
+for (const source of [null, single]) {
+  test(`the landing shows ${source ? 'the staged single image' : 'local instructions'} and real experiments`, async () => {
+    const makeElement = tag => ({
+      tag, children: [], attributes: {},
+      get childElementCount() { return this.children.length; },
+      append(child) { this.children.push(child); },
+      setAttribute(name, value) { this.attributes[name] = value; },
+    });
+    const sections = {'#home-single': makeElement('section'), '#home-experiments': makeElement('div')};
+    const nav = {hidden: true};
+    const app = makeElement('main');
+    app.replaceChildren = template => assert.equal(template, 'home-view');
+    app.querySelector = selector => sections[selector];
+    const document = {
+      querySelector(selector) {
+        if (selector === '#app') return app;
+        if (selector === '#run-nav') return nav;
+        if (selector === '#home-view' && markup.includes('<template id="home-view">')) {
+          return {content: {cloneNode: () => 'home-view'}};
+        }
+        return null;
+      },
+      createElement: makeElement,
+    };
+    await runInNewContext(definitions + '\nmain()', {
+      document,
+      location: new URL('https://example.test/'),
+      URLSearchParams,
+      fetch: async path => {
+        assert.equal(path, '/review-home.json');
+        return {ok: true, json: async () => ({single: source, experiments: [{id: run, title: data.title}]})};
+      },
+    });
+    const descendants = node => [node, ...node.children.flatMap(descendants)];
+    const singleNodes = descendants(sections['#home-single']);
+    const links = nodes => nodes.filter(node => node.tag === 'a').map(node => node.href);
+    assert.deepEqual(links(singleNodes), source ? [source.review, source.scores] : []);
+    const expectedText = source ? source.title : 'python -m benchmark.build_floating_single_review --help';
+    assert.ok(singleNodes.some(node => node.textContent === expectedText));
+    const experimentNodes = descendants(sections['#home-experiments']);
+    assert.ok(experimentNodes.some(node => node.textContent === data.title));
+    assert.deepEqual(links(experimentNodes), [`/runs/${run}/review`, `/runs/${run}/scores`]);
+    assert.equal(app.attributes['aria-busy'], 'false');
+    assert.equal(nav.hidden, true);
   });
 }
 
@@ -93,6 +154,17 @@ test('a depth mask and a selected grid render on the actual Arcade 1 surface', a
   picker.value = picker.options.find(option => option.text === 'Traced placement changes').value;
   picker.onchange();
   assert.equal(dots.length, 28);
+  find('next-surface').onclick();
+  assert.equal(viewer.selection().layer.kind, 'mask');
+  assert.match(find('surface-receipt').textContent, /Traced placement changes is unavailable/);
+  find('prev-surface').onclick();
+  assert.equal(viewer.selection().layer.kind, 'changes');
+  picker.value = picker.options.find(option => option.text === 'Gold block grid').value;
+  picker.onchange();
+  find('prev-surface').onclick();
+  assert.equal(viewer.selection().layer.kind, 'gold');
+  find('next-surface').onclick();
+  assert.equal(viewer.selection().layer.kind, 'gold');
   viewer.close();
   assert.equal(viewer.selection(), null);
   find('next-surface').onclick();
