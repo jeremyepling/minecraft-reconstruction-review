@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Floating review</title>
+<style>
+:root { color-scheme:dark; --bg:#111216; --card:#1b1d23; --lower:#15171c; --line:#363a45; --text:#edf1f8; --muted:#aab2c1; --blue:#79b4ff; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,sans-serif }
+* { box-sizing:border-box }
+body { margin:0 }
+[hidden] { display:none !important }
+.top { background:#191b21; color:var(--text); border-bottom:1px solid var(--line); padding:.65rem max(1rem,calc((100% - 67rem)/2)); display:flex; justify-content:space-between; align-items:center; gap:1rem }
+.top a { display:inline-flex; min-height:44px; align-items:center; color:var(--blue) }
+main { max-width:69rem; margin:auto; padding:1rem 1rem 2rem }
+h1 { font-size:clamp(1.7rem,4vw,2.75rem); line-height:1.1; margin:.25rem 0 .5rem }
+h2 { font-size:1.2rem; margin:0 0 .5rem }
+p { margin:.35rem 0 .8rem; color:var(--muted) }
+.layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:1rem; align-items:start }
+.card { background:var(--card); border:1px solid var(--line); border-radius:.85rem; min-width:0; padding:.9rem; margin-top:1rem }
+.card h2 { line-height:1.2 }
+.controls { display:grid; gap:.5rem; margin:.55rem 0 .65rem }
+.mask-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.35rem }
+.layer-row { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:.45rem }
+label { display:block; margin-bottom:.24rem; font-size:.83rem; font-weight:650 }
+button,select { min-width:0; min-height:44px; font:inherit; color:inherit; background:var(--lower); border:1px solid var(--line); border-radius:.4rem; padding:.3rem .55rem }
+select { width:100%; text-overflow:ellipsis }
+button:disabled { opacity:.42 }
+button:not(:disabled) { cursor:pointer }
+#next:not(:disabled) { border-color:#456c9e; color:var(--blue); background:#1c2d46 }
+button:not(:disabled):hover,select:hover { border-color:var(--blue) }
+button:focus-visible,select:focus-visible,a:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+svg { display:block; width:100%; height:auto; background:#0c0e12; border-radius:.45rem }
+.caption { font-size:.85rem; margin:.45rem 0 0 }
+.summary { min-height:2.45em }
+ul { padding-left:1.2rem; margin:.35rem 0 }
+.table-scroll { overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:.88rem; font-variant-numeric:tabular-nums }
+th,td { padding:.5rem .35rem; border-bottom:1px solid var(--line); text-align:right }
+th:first-child,td:first-child { text-align:left }
+@media(max-width:720px) {
+  .layout { grid-template-columns:1fr; gap:0 }
+  .card { padding:.65rem }
+  main { padding:.75rem .65rem 1.5rem }
+}
+@media(max-width:365px) { .layer-row { grid-template-columns:1fr } }
+</style>
+</head>
+<body data-view="%%VIEW%%">
+<header class="top"><strong>Floating review</strong><nav aria-label="Review views"><a id="nav" href="/scores">Scores</a></nav></header>
+<main>
+<h1 id="title"></h1><p id="revision"></p>
+<div id="review" class="layout" hidden>
+  <section class="card" aria-labelledby="source-heading">
+    <h2 id="source-heading">Source image</h2>
+    <div class="controls">
+      <div>
+        <label for="mask">Surface mask <span id="mask-position" aria-live="polite"></span></label>
+        <div class="mask-row">
+          <button id="prev" type="button" aria-label="Previous mask">‹</button>
+          <select id="mask"></select>
+          <button id="next" type="button">Next mask ›</button>
+        </div>
+      </div>
+      <div class="layer-row">
+        <div><label for="layer">Evidence layer</label><select id="layer">
+          <option>Surface mask</option><option>Charts before assembly</option><option>Oriented charts</option>
+          <option>Selected grids</option><option>Block Counter</option><option>Source only</option>
+        </select></div>
+        <div id="arm-control"><label for="arm">Run</label><select id="arm"><option value="both">Compare both</option></select></div>
+      </div>
+    </div>
+    <svg id="source-svg" role="img" aria-label="Source image with the selected evidence overlaid"><image id="photo"></image><g id="overlay"></g></svg>
+    <p id="credit" class="caption" hidden></p>
+    <p id="evidence-caption" class="caption summary" aria-live="polite"></p>
+  </section>
+  <div>
+    <section class="card"><h2>Pipeline handoff</h2><div id="review-stages" class="table-scroll"></div></section>
+    <section class="card"><h2>Selected surface</h2><p id="surface-summary"></p><ul id="charts"></ul></section>
+  </div>
+</div>
+<div id="scores" hidden>
+  <section class="card"><h2>Pipeline handoff</h2><p>This screenshot has no reference geometry. Accuracy is unmeasured.</p>
+    <div id="score-stages" class="table-scroll"></div>
+  </section>
+  <div id="scorecards"></div>
+</div>
+</main>
+<script type="application/json" id="evidence">%%EVIDENCE%%</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("evidence").textContent);
+const byId = (id) => document.getElementById(id);
+const format = new Intl.NumberFormat("en-US");
+const colors = ["#ffc353", "#ff76bb"];
+const stageLabels = ["Detected surface masks", "Masks with both dimensions", "Charts before assembly", "Oriented charts", "Selected grids", "Recorded joins", "Decoded blocks"];
+
+function append(tag, parent, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function table(parent, header, entries) {
+  const grid = append("table", parent);
+  const headings = append("tr", append("thead", grid));
+  for (const title of header) append("th", headings, title).scope = "col";
+  const body = append("tbody", grid);
+  for (const [title, ...values] of entries) {
+    const row = append("tr", body);
+    append("th", row, title).scope = "row";
+    for (const value of values) append("td", row, value);
+  }
+}
+
+function stageTable(target) {
+  table(target, ["Stage", ...data.arms.map(arm => arm.label)], stageLabels.map((label, index) =>
+    [label, ...data.arms.map(arm => format.format(arm.stages[index]))]));
+}
+
+function scores() {
+  stageTable(byId("score-stages"));
+  for (const cohort of data.scorecards) {
+    const panel = append("section", byId("scorecards"));
+    panel.className = "card";
+    append("h2", panel, cohort.label);
+    append("p", panel, cohort.views + " matched reference views. Counts are correct / missed / extra.");
+    const content = append("div", panel);
+    content.className = "table-scroll";
+    const percent = value => value === null ? "Unmeasured" : value.toFixed(2) + "%";
+    table(content, ["Method", ...data.measures, "Strict counts"], cohort.scores.map(arm =>
+      [arm.name, ...arm.f1.map(percent), arm.counts.map(value => format.format(value)).join(" / ")]));
+  }
+}
+
+function review() {
+  stageTable(byId("review-stages"));
+  const [width, height] = data.size;
+  byId("source-svg").setAttribute("viewBox", "0 0 " + width + " " + height);
+  const photo = byId("photo");
+  photo.setAttribute("width", width);
+  photo.setAttribute("height", height);
+  photo.setAttribute("href", data.image);
+  if (data.credit) {
+    byId("credit").textContent = "Screenshot by " + data.credit;
+    byId("credit").hidden = false;
+  }
+
+  const mask = byId("mask"), layer = byId("layer"), armPicker = byId("arm");
+  const ids = [...new Set(data.arms.flatMap(arm => Object.keys(arm.surfaces)))];
+  for (const id of ids) mask.add(new Option(id, id));
+  if (data.arms.length < 2) byId("arm-control").hidden = true;
+  else data.arms.forEach((arm, index) => armPicker.add(new Option(arm.label, index)));
+  const deepLink = new URLSearchParams(location.search).get("surface");
+  if (ids.includes(deepLink)) mask.value = deepLink;
+  const overlay = byId("overlay"), list = byId("charts");
+
+  function drawPath(d, color, thickness, fill = "none") {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    for (const [key, value] of Object.entries({d, fill, stroke:color, "stroke-width":thickness, "fill-rule":"evenodd"})) {
+      path.setAttribute(key, value);
+    }
+    overlay.append(path);
+  }
+
+  function draw() {
+    const index = mask.selectedIndex;
+    byId("mask-position").textContent = ids.length ? (index + 1) + " of " + ids.length : "";
+    byId("prev").disabled = index <= 0;
+    byId("next").disabled = index < 0 || index === ids.length - 1;
+    mask.disabled = !ids.length;
+    overlay.replaceChildren();
+    list.replaceChildren();
+    const chosenArms = data.arms.map((arm, index) => ({arm,index})).filter(({index}) =>
+      armPicker.value === "both" || armPicker.value === String(index));
+    const surface = chosenArms.map(({arm}) => arm.surfaces[mask.value]).find(Boolean);
+    if (!surface) {
+      byId("surface-summary").textContent = "This run has no saved mask at the current selection.";
+      byId("evidence-caption").textContent = "Source image only.";
+      return;
+    }
+
+    const dimensions = surface.count?.blocks.map(value => value ?? "unresolved").join(" × ");
+    byId("surface-summary").textContent = surface.id + " · " + format.format(surface.pixels) +
+      " mask samples. Block Counter: " + (dimensions || "unmeasured") + ".";
+    if (layer.value !== "Source only") drawPath(surface.mask, "#79b4ff", 2, "#428fff24");
+    for (const {arm,index} of chosenArms) {
+      const grids = (arm.surfaces[mask.value]?.layers ?? []).filter(grid => grid.stages.includes(layer.value));
+      for (const grid of grids) {
+        drawPath(grid.path, colors[index], 1.6);
+        append("li", list, arm.label + " · " + grid.chart + " · " + format.format(grid.cellCount) + " grid cells");
+      }
+    }
+    byId("evidence-caption").textContent = list.childElementCount ?
+      chosenArms.map(({arm,index}) => arm.label + " in " + (index === 0 ? "gold" : "pink")).join(" · ") :
+      ({ "Source only":"Source image only.", "Surface mask":"Blue shows the detected surface outline." }[layer.value]
+        || "The selected surface has no saved overlay for this evidence layer.");
+    const url = new URL(location.href);
+    if (url.searchParams.get("surface") !== mask.value) {
+      url.searchParams.set("surface", mask.value);
+      history.replaceState(null, "", url);
+    }
+  }
+
+  mask.onchange = layer.onchange = armPicker.onchange = draw;
+  byId("prev").onclick = () => { mask.selectedIndex -= 1; draw(); };
+  byId("next").onclick = () => { mask.selectedIndex += 1; draw(); };
+  draw();
+}
+
+const view = document.body.dataset.view;
+byId("title").textContent = data.title;
+byId("revision").textContent = "Revision " + data.revision;
+document.title = data.title + " · Floating";
+if (view === "scores") {
+  byId("nav").href = "/review";
+  byId("nav").textContent = "Image review";
+  scores();
+} else review();
+byId(view).hidden = false;
+</script>
+</body>
+</html>

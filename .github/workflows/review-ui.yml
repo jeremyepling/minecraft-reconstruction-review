@@ -1,0 +1,19 @@
+name: Review app
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jeremyepling/minecraft-image-reconstruction
+          path: reconstruction
+      - run: node --test tests/review-routes.mjs
+        env:
+          FLOATING_RECONSTRUCTION_ROOT: ${{ github.workspace }}/reconstruction
