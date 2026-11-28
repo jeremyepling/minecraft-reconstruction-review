@@ -163,9 +163,7 @@ textarea { border: 1px solid var(--line); border-radius: 7px; width: 100%; resiz
 .single-mask-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .35rem; }
 .single-layer-row { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: .45rem; }
 .single-view #next:not(:disabled) { color: var(--accent); border-color: var(--accent); }
-.source-image-frame { position: relative; border-radius: 6px; background: var(--image-well); overflow: hidden; }
-.source-image-frame img { display: block; width: 100%; height: auto; }
-.source-image-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.single-view #source-svg { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--image-well); overflow: hidden; }
 .single-view .caption, .single-view .panel > p { margin-top: .45rem; }
 .single-view ul { padding-left: 1.15rem; }
 .single-view .summary { min-height: 2em; }
