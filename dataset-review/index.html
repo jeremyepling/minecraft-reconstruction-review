@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121417">
+  <title>Minecraft Dataset Review</title>
+  <link rel="stylesheet" href="/dataset-review/review.css">
+  <script type="module" src="/dataset-review/review.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 id="dataset-title">Minecraft Dataset Review</h1>
+      <section class="export" aria-label="Share feedback">
+        <p id="storage-message" role="status">Feedback stays in this browser. Export it when you’re ready to share.</p>
+        <div class="export-actions">
+          <button id="download" type="button" disabled>Download feedback JSON</button>
+          <button id="copy" type="button" disabled>Copy feedback summary</button>
+        </div>
+      </section>
+    </div>
+  </header>
+  <main class="container">
+    <p id="load-status" class="notice" role="status">Loading the dataset…</p>
+    <section id="summary-fallback" class="notice" aria-labelledby="summary-label" hidden>
+      <label id="summary-label" for="summary-text">Select and copy this feedback summary.</label>
+      <textarea id="summary-text" rows="6" readonly></textarea>
+      <button id="close-summary" type="button">Close summary</button>
+    </section>
+    <div id="review" hidden>
+      <section class="review-toolbar" aria-label="Review queue">
+        <div class="progress-group">
+          <p id="progress-label" class="progress-label">Reviewed</p>
+          <progress id="progress" aria-labelledby="progress-label" value="0" max="1"></progress>
+          <p id="progress-breakdown" class="muted"></p>
+        </div>
+        <div class="filters">
+          <label class="sr-only" for="tier-filter">Detail tier</label>
+          <select id="tier-filter">
+            <option value="">All tiers</option>
+            <option value="0">Full blocks</option>
+            <option value="1">Structural details</option>
+            <option value="2">Decorative</option>
+          </select>
+          <label class="sr-only" for="kind-filter">Scene type</label>
+          <select id="kind-filter">
+            <option value="">Interior + exterior</option>
+            <option value="exterior">Exterior</option>
+            <option value="interior">Interior</option>
+          </select>
+          <label class="check-filter">
+            <input id="unreviewed" type="checkbox">
+            <span>Unreviewed only</span>
+          </label>
+        </div>
+      </section>
+
+      <section id="empty" class="notice" aria-labelledby="empty-title" hidden>
+        <h2 id="empty-title">No images match these filters</h2>
+        <button id="reset-filters" type="button">Clear filters</button>
+      </section>
+
+      <section id="active" class="review-layout" aria-labelledby="image-title" hidden>
+        <div class="review-image">
+          <figure>
+            <div id="image-well" class="image-well">
+              <div id="image-slot" class="image-slot"></div>
+              <div id="image-state" class="image-state" hidden>
+                <p id="image-message" role="status"></p>
+                <button id="retry-image" type="button" hidden>Retry image</button>
+              </div>
+            </div>
+            <figcaption class="image-caption">
+              <div class="image-description">
+                <h2 id="image-title"></h2>
+                <p id="image-meta" class="muted"></p>
+              </div>
+              <span id="position" class="position"></span>
+            </figcaption>
+          </figure>
+          <nav class="navigation" aria-label="Image navigation">
+            <button id="previous" type="button" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span> Previous</button>
+            <span class="keyboard-hint muted">Use <kbd>←</kbd> <kbd>→</kbd> to move</span>
+            <button id="next" type="button" aria-keyshortcuts="ArrowRight">Next <span aria-hidden="true">→</span></button>
+          </nav>
+          <p id="palette" class="palette muted" hidden></p>
+        </div>
+
+        <section class="feedback" aria-labelledby="verdict-title">
+          <div class="verdict">
+            <h2 id="verdict-title">Use this image?</h2>
+            <div class="verdict-actions">
+              <button type="button" data-verdict="accept" aria-pressed="false" aria-keyshortcuts="1" disabled>Accept &amp; next <kbd aria-hidden="true">1</kbd></button>
+              <button type="button" data-verdict="reject" aria-pressed="false" aria-keyshortcuts="2" disabled>Reject <kbd aria-hidden="true">2</kbd></button>
+              <button type="button" data-verdict="unsure" aria-pressed="false" aria-keyshortcuts="3" disabled>Unsure <kbd aria-hidden="true">3</kbd></button>
+              <button type="button" id="skip">Skip</button>
+            </div>
+            <p id="decision-status" class="decision-status muted" role="status"></p>
+            <p class="muted">Accept moves on. Reject and Unsure stay for notes.</p>
+          </div>
+          <fieldset class="reason-fieldset">
+            <legend>What needs attention?</legend>
+            <div id="reasons" class="reasons"></div>
+          </fieldset>
+          <div class="notes-field">
+            <label for="notes">Why? <span class="muted">(optional)</span></label>
+            <textarea id="notes" rows="4" placeholder="What should change?"></textarea>
+          </div>
+        </section>
+      </section>
+    </div>
+    <p id="announcement" class="sr-only" role="status"></p>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <noscript><p>Enable JavaScript to review this dataset.</p></noscript>
+  </main>
+</body>
+</html>

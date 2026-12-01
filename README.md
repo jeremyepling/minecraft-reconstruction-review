@@ -6,6 +6,7 @@ The viewer keeps your chosen evidence layer as you step through masks. When a sc
 
 - `single/index.html` renders a supplied screenshot with its masks, grids, assembly and decoded export counts. A one-off image without visible reference geometry shows accuracy as unmeasured.
 - `review-site/` renders matched experiment scorecards and image comparisons, including per-surface evidence and review notes.
+- [`dataset-review/`](dataset-review/README.md) reviews candidate native builds before a dataset rebuild, with accept/reject decisions, palette and realism reasons, browser persistence, and JSON feedback export.
 
 The [reconstruction repository](https://github.com/jeremyepling/minecraft-image-reconstruction) runs the predictor, verifies saved evidence and assembles the deployment. The app consumes generated evidence. Keep screenshots, labels, unpublished run manifests and datapacks outside this repository.
 
