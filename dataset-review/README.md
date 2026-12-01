@@ -6,6 +6,8 @@ This standalone page reviews native Minecraft screenshots at `/dataset-review/`.
 
 Place the generated `manifest.json` and `images/` directory next to `index.html` in the copy being served. Keep generated images and source-world evidence outside this repository. The manifest has a stable `dataset_id`, a display `title`, and an ordered `images` array. Each screenshot has the following fields.
 
+Assets are relative to the page, so another review round can be staged at a sibling route such as `/greenhouse-review/`. Give that round a distinct `dataset_id` to keep its feedback separate. Preserve the original route and manifest when retaining an earlier review.
+
 | Field | Value |
 | --- | --- |
 | `id` | Unique screenshot identifier |
